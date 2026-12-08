@@ -1,0 +1,6 @@
+{
+  "name": "ConceptAI",
+  "description": "Understand AI, one concept at a time. Clear explanations, step-by-step diagrams, quizzes, and streaming follow-up Q&A.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
