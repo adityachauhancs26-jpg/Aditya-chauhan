@@ -39,18 +39,26 @@ async function startServer() {
     res.status(404).json({ error: "API endpoint not found.", code: "NOT_FOUND" });
   });
 
+  let viteMounted = false;
   if (!isProd) {
-    const { createServer: createViteServer } = await import("vite");
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
+    try {
+      const { createServer: createViteServer } = await import("vite");
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: "spa",
+      });
+      app.use(vite.middlewares);
+      viteMounted = true;
+    } catch {
+      viteMounted = false;
+    }
+  }
+
+  if (!viteMounted) {
     const distDir = path.resolve(__dirname, "dist");
     if (fs.existsSync(distDir)) {
       app.use(express.static(distDir));
-      app.get("*all", (_req, res) => {
+      app.get("*", (_req, res) => {
         res.sendFile(path.join(distDir, "index.html"));
       });
     }

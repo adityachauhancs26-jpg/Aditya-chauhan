@@ -55,9 +55,16 @@ function mapGeminiError(err: unknown): ApiServiceError {
     return err;
   }
 
+  const errRecord = err && typeof err === "object" ? (err as Record<string, unknown>) : null;
   const rawMessage = err instanceof Error ? err.message : String(err);
-  const statusMatch = rawMessage.match(/\b(400|401|403|404|429|500|503)\b/);
-  const detectedStatus = statusMatch ? Number(statusMatch[1]) : 502;
+  const explicitStatus =
+    typeof errRecord?.status === "number"
+      ? errRecord.status
+      : typeof errRecord?.code === "number"
+        ? errRecord.code
+        : undefined;
+  const jsonCodeMatch = rawMessage.match(/"code"\s*:\s*(400|401|403|404|429|500|503)\b/);
+  const detectedStatus = explicitStatus ?? (jsonCodeMatch ? Number(jsonCodeMatch[1]) : 502);
 
   if (rawMessage.includes("API_KEY_INVALID") || rawMessage.includes("PERMISSION_DENIED")) {
     return new ApiServiceError(

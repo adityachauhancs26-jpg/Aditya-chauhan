@@ -18,6 +18,14 @@ export class ApiClientError extends Error {
   }
 }
 
+function apiUrl(endpoint: string): string {
+  const clean = endpoint.replace(/^\/+/, "");
+  if (typeof document !== "undefined" && document.baseURI) {
+    return new URL(clean, document.baseURI).toString();
+  }
+  return `/${clean}`;
+}
+
 async function parseErrorResponse(res: Response): Promise<ApiClientError> {
   try {
     const data = (await res.json()) as { error?: string; code?: string };
@@ -27,12 +35,19 @@ async function parseErrorResponse(res: Response): Promise<ApiClientError> {
       data.code || "API_ERROR",
     );
   } catch {
+    if (res.status === 404) {
+      return new ApiClientError(
+        "The backend API endpoint was not found (404). Please ensure the ConceptAI server is running and try again.",
+        404,
+        "API_NOT_FOUND",
+      );
+    }
     return new ApiClientError(`Request failed with status ${res.status}.`, res.status, "API_ERROR");
   }
 }
 
 export async function fetchConcepts(signal?: AbortSignal): Promise<ConceptsResponse> {
-  const res = await fetch("/api/concepts", { signal });
+  const res = await fetch(apiUrl("api/concepts"), { signal });
   if (!res.ok) {
     throw await parseErrorResponse(res);
   }
@@ -44,7 +59,7 @@ export async function fetchExplanation(
   level: ExplanationLevel,
   signal?: AbortSignal,
 ): Promise<ExplanationData> {
-  const res = await fetch("/api/explain", {
+  const res = await fetch(apiUrl("api/explain"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ concept, level }),
@@ -63,7 +78,7 @@ export async function fetchQuiz(
   level: ExplanationLevel,
   signal?: AbortSignal,
 ): Promise<QuizResponse> {
-  const res = await fetch("/api/quiz", {
+  const res = await fetch(apiUrl("api/quiz"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ concept, level }),
@@ -85,7 +100,7 @@ export async function streamFollowUpChat(params: {
   onChunk: (chunkText: string) => void;
   signal?: AbortSignal;
 }): Promise<void> {
-  const res = await fetch("/api/chat", {
+  const res = await fetch(apiUrl("api/chat"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
